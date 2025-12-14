@@ -18,16 +18,17 @@ suspend fun SupabaseManager.uploadImageFromUri(context: Context, uri: Uri): Stri
 
             if (bytes != null) {
                 val fileName = "images/${UUID.randomUUID()}.jpg"
-                val result = storage.from("public").upload(
+
+                // gunakan bucket yang benar, misalnya "review-images"
+                val bucket = storage.from("review-images")
+                bucket.upload(
                     path = fileName,
                     data = bytes,
                     upsert = true
                 )
 
-                if (result != null) {
-                    // bentuk public URL manual
-                    "https://utxciocyiqjxvkdpxfxd.supabase.co/storage/v1/object/public/public/$fileName"
-                } else null
+                // gunakan helper publicUrl dari client Kotlin [web:276]
+                bucket.publicUrl(fileName)
             } else null
         } catch (e: Exception) {
             e.printStackTrace()
@@ -44,16 +45,14 @@ suspend fun SupabaseManager.uploadBitmapImage(bitmap: Bitmap): String? {
             val data = baos.toByteArray()
             val fileName = "images/${UUID.randomUUID()}.jpg"
 
-            val result = storage.from("public").upload(
+            val bucket = storage.from("review-images")
+            bucket.upload(
                 path = fileName,
                 data = data,
                 upsert = true
             )
 
-            if (result != null) {
-                // bentuk public URL manual
-                "https://utxciocyiqjxvkdpxfxd.supabase.co/storage/v1/object/public/public/$fileName"
-            } else null
+            bucket.publicUrl(fileName)
         } catch (e: Exception) {
             e.printStackTrace()
             null

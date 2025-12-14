@@ -17,18 +17,21 @@ object SupabaseManager {
     private const val SUPABASE_URL =
         "https://utxciocyiqjxvkdpxfxd.supabase.co"
 
-    private const val SUPABASE_KEY =
-        "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InV0eGNpb2N5aXFqeHZrZHB4ZnhkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjU2NTcwMDYsImV4cCI6MjA4MTIzMzAwNn0.R7OdbgurT28jPc7ngvMeSpeWg2CGzKJlTqm_b92aaVc"
+    private const val SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InV0eGNpb2N5aXFqeHZrZHB4ZnhkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjU2NTcwMDYsImV4cCI6MjA4MTIzMzAwNn0.R7OdbgurT28jPc7ngvMeSpeWg2CGzKJlTqm_b92aaVc"
+
     val client: SupabaseClient = createSupabaseClient(
         supabaseUrl = SUPABASE_URL,
         supabaseKey = SUPABASE_KEY
     ) {
-        install(Auth)      // module auth
-        install(Postgrest) // module database
-        install(Storage)   // module storage
+        install(Auth) {
+            autoSaveToStorage = true      // simpan session ke storage lokal
+            autoLoadFromStorage = true    // muat lagi saat app start
+            alwaysAutoRefresh = true      // refresh token otomatis
+        }
+        install(Postgrest)
+        install(Storage)
     }
 
-    // Access cepat
     val auth get() = client.auth
     val postgrest get() = client.postgrest
     val storage get() = client.storage

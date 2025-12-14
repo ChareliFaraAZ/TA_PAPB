@@ -27,6 +27,10 @@ import com.example.ta_papb.data.uploadBitmapImage
 import com.example.ta_papb.data.uploadImageFromUri
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.core.content.ContextCompat
+
 
 @Composable
 fun ReviewScreen(
@@ -86,6 +90,8 @@ fun ReviewScreen(
 fun ReviewForm(
     onSubmit: (Int, String, Uri?, Bitmap?) -> Unit
 ) {
+    val context = LocalContext.current
+
     var rating by remember { mutableStateOf(0) }
     var comment by remember { mutableStateOf("") }
     var photoUri by remember { mutableStateOf<Uri?>(null) }
@@ -107,6 +113,18 @@ fun ReviewForm(
             photoUri = null
         }
 
+    // Launcher untuk minta izin kamera
+    val cameraPermissionLauncher =
+        rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.RequestPermission()
+        ) { isGranted ->
+            if (isGranted) {
+                cameraLauncher.launch(null)
+            } else {
+                // opsional: tampilkan snackbar/toast kalau perlu
+            }
+        }
+
     Card(
         modifier = Modifier.fillMaxWidth(),
         elevation = CardDefaults.cardElevation(4.dp)
@@ -114,20 +132,19 @@ fun ReviewForm(
         Column(modifier = Modifier.padding(16.dp)) {
             Text("Tambah Ulasan", style = MaterialTheme.typography.titleMedium)
 
-            // Rating Stars
             Row {
                 for (i in 1..5) {
                     IconButton(onClick = { rating = i }) {
                         Icon(
                             imageVector = Icons.Default.Star,
                             contentDescription = "Rating $i",
-                            tint = if (i <= rating) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
+                            tint = if (i <= rating) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.outline
                         )
                     }
                 }
             }
 
-            // Komentar
             OutlinedTextField(
                 value = comment,
                 onValueChange = { comment = it },
@@ -137,14 +154,23 @@ fun ReviewForm(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            // Pilih foto
             Row {
                 Button(onClick = { galleryLauncher.launch("image/*") }) { Text("Galeri") }
                 Spacer(modifier = Modifier.width(8.dp))
-                Button(onClick = { cameraLauncher.launch(null) }) { Text("Kamera") }
+                Button(onClick = {
+                    val hasPermission = ContextCompat.checkSelfPermission(
+                        context,
+                        Manifest.permission.CAMERA
+                    ) == PackageManager.PERMISSION_GRANTED
+
+                    if (hasPermission) {
+                        cameraLauncher.launch(null)
+                    } else {
+                        cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+                    }
+                }) { Text("Kamera") }
             }
 
-            // Preview Foto dari URI
             photoUri?.let {
                 Spacer(modifier = Modifier.height(8.dp))
                 Image(
@@ -156,7 +182,6 @@ fun ReviewForm(
                 )
             }
 
-            // Preview Foto dari Kamera
             cameraBitmap?.let {
                 Spacer(modifier = Modifier.height(8.dp))
                 Image(
@@ -170,7 +195,6 @@ fun ReviewForm(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Tombol Submit
             Button(
                 onClick = {
                     if (rating > 0 && comment.isNotBlank()) {
@@ -188,6 +212,7 @@ fun ReviewForm(
         }
     }
 }
+
 
 @Composable
 fun ReviewItem(
